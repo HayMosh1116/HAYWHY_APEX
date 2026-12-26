@@ -311,6 +311,7 @@ const {
 } = config;
 const PORT = process.env.PORT || 5000;
 const { isProtectedDeveloperAsync } = require("./mayel/developerProtection");
+const { getGroupAdminFlags } = require("./mayel/groupAdmin");
 const { createMessageDeduplicator, extractMessageText } = require("./mayel/messageDispatch");
 const incomingMessageDeduplicator = createMessageDeduplicator();
 let reconnectAppendWindow = null;
@@ -1480,16 +1481,16 @@ async function startPrince() {
                 groupSuperAdmins = groupInfo.participants
                     .filter((p) => p.admin === "superadmin")
                     .map((p) => p.pn || p.id);
-                const senderLid = standardizeJid(sendr);
-                const founds = groupInfo.participants.find(
-                    (p) => p.id === senderLid || p.pn === senderLid,
+                const adminFlags = getGroupAdminFlags(
+                    groupInfo.participants,
+                    [Prince.user?.id, Prince.user?.lid, Prince.user?.phoneNumber, Prince.user?.jid],
+                    [sendr, ms.key.participant, ms.key.participantPn, ms.key.senderPn],
                 );
-                sender = founds?.pn || founds?.id || sendr;
-                isBotAdmin =
-                    groupAdmins.includes(standardizeJid(botId)) ||
-                    groupSuperAdmins.includes(standardizeJid(botId));
-                isSuperAdmin = groupSuperAdmins.includes(sender);
-                isAdmin = groupAdmins.includes(sender) || isSuperAdmin;
+                const founds = adminFlags.senderParticipant;
+                sender = founds?.pn || founds?.phoneNumber || founds?.id || sendr;
+                isBotAdmin = adminFlags.isBotAdmin;
+                isSuperAdmin = adminFlags.isSuperAdmin;
+                isAdmin = adminFlags.isAdmin;
             }
 
             const repliedMessage =
